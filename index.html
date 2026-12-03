@@ -1,1 +1,1724 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>सबकुछ - वीडियो ऐप</title> 
+    
+    <!-- ✅ Appwrite Database SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@15.0.0"></script>
 
+    <style> 
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html {
+            scroll-snap-type: y proximity;
+            scroll-behavior: smooth;
+            scroll-padding-top: 170px;
+            scroll-padding-bottom: 140px;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f1410;
+            color: #fff;
+            min-height: 100vh;
+            overscroll-behavior-y: contain;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2e7d32, #c62828, #f9a825);
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            min-height: 50px;
+        }
+        
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            flex-shrink: 0;
+        }
+        
+        .brand-img {
+            width: 46px;
+            height: 46px;
+            object-fit: contain;
+            border-radius: 10px;
+            filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+            animation: brandPulse 3s ease-in-out infinite;
+        }
+        
+        @keyframes brandPulse {
+            0%, 100% { filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4)); }
+            50%      { filter: drop-shadow(0 0 8px rgba(244,67,54,0.7)); }
+        }
+
+        .top-ad-container {
+            background: #1a241a;
+            padding: 8px 10px;
+            text-align: center;
+            border-bottom: 1px solid #2a3a2a;
+            position: sticky;
+            top: 50px;
+            z-index: 95;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 60px;
+        }
+
+        .top-ad-container .ad-frame {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-width: 320px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .top-ad-container .ad-placeholder {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px dashed rgba(249, 168, 37, 0.6);
+            color: #f9a825;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 320px;
+            height: 50px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .categories {
+            display: flex;
+            overflow-x: auto;
+            padding: 10px 15px;
+            gap: 10px;
+            background: #1a241a;
+            position: sticky;
+            top: 110px; 
+            z-index: 90;
+            overscroll-behavior-x: contain;
+        }
+        
+        .category-btn {
+            background: #2a3a2a; color: #fff; border: none;
+            padding: 8px 16px; border-radius: 20px; cursor: pointer;
+            white-space: nowrap; transition: all 0.3s; font-size: 13px;
+        }
+        .category-btn.active { background: #c62828; }
+        .category-btn:hover { background: #f9a825; color: #000; }
+        
+        .video-list { 
+            padding: 10px; 
+            margin-top: 0;
+        }
+        
+        .video-card {
+            background: #1a241a; border-radius: 12px; margin-bottom: 15px;
+            overflow: visible; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            border: 1px solid #2a3a2a; position: relative; z-index: 1;
+            scroll-snap-align: start;
+            scroll-snap-stop: normal;
+        }
+        
+        .video-card.portrait-card {
+            overflow: hidden;
+            background: #000;
+            max-height: calc(100dvh - 180px);
+        }
+        
+        .ad-card {
+            background: #1a241a; border-radius: 12px; margin-bottom: 15px;
+            overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            border: 1px dashed #f9a825; position: relative; z-index: 1;
+            scroll-snap-align: start;
+            scroll-snap-stop: normal;
+        }
+        .ad-card-label {
+            background: rgba(249, 168, 37, 0.15); color: #f9a825; font-size: 10px;
+            text-align: center; padding: 4px; text-transform: uppercase;
+            letter-spacing: 1px; border-bottom: 1px solid rgba(249, 168, 37, 0.3);
+        }
+        .ad-card-content {
+            padding: 20px; text-align: center; min-height: 120px;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; background: rgba(0,0,0,0.2);
+        }
+        .ad-card-content h3 { color: #f9a825; font-size: 16px; margin-bottom: 8px; }
+        .ad-card-content p { color: #aaa; font-size: 12px; }
+        
+        .ad-card video:not([muted]),
+        .ad-card audio:not([muted]) {
+            display: none !important;
+        }
+        
+        .video-wrapper {
+            position: relative; width: 100%; padding-bottom: 56.25%;
+            height: 0; background: #000; overflow: hidden; z-index: 1000;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .video-wrapper.portrait {
+            width: 100%; 
+            max-width: 100%; 
+            margin: 0;
+            padding-bottom: 0;
+            height: calc(100dvh - 180px);
+            max-height: 75dvh;
+            background: #000;
+            overflow: hidden; 
+            z-index: 1000; 
+            border-radius: 0;
+            position: relative;
+        }
+        
+        .video-loader {
+            display: none !important;
+        }
+        
+        .tap-play-overlay {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1006; background: rgba(0,0,0,0.35);
+        }
+        .tap-play-overlay.hidden {
+            display: none !important;
+        }
+        .tap-play-btn {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: rgba(198,40,40,0.92); color: #fff; font-size: 26px;
+            border: 2px solid #fff; display: flex; align-items: center;
+            justify-content: center; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+        }
+        .tap-play-btn:active { transform: scale(0.92); }
+
+        .youtube-player-div {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000;
+        }
+        
+        .video-wrapper.portrait .youtube-player-div {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
+        .youtube-player-div iframe {
+            pointer-events: auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            touch-action: manipulation;
+        }
+
+        .video-wrapper:fullscreen,
+        .video-wrapper:-webkit-full-screen,
+        .video-wrapper:-moz-full-screen,
+        .video-wrapper:-ms-fullscreen {
+            width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+            max-width: 100vw !important; max-height: 100vh !important; max-height: 100dvh !important;
+            padding-bottom: 0 !important; background: #000 !important; display: flex !important;
+            align-items: center !important; justify-content: center !important; position: fixed !important;
+            top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+            z-index: 2147483647 !important; margin: 0 !important; border: none !important;
+            overflow: hidden !important; border-radius: 0 !important;
+        }
+        .video-wrapper:fullscreen .youtube-player-div,
+        .video-wrapper:-webkit-full-screen .youtube-player-div,
+        .video-wrapper:-moz-full-screen .youtube-player-div,
+        .video-wrapper:-ms-fullscreen .youtube-player-div,
+        .video-wrapper:fullscreen iframe,
+        .video-wrapper:-webkit-full-screen iframe,
+        .video-wrapper:-moz-full-screen iframe,
+        .video-wrapper:-ms-fullscreen iframe {
+            width: 100% !important; height: 100% !important; min-width: 100% !important;
+            min-height: 100% !important; position: absolute !important; top: 0 !important;
+            left: 0 !important; right: 0 !important; bottom: 0 !important; border: none !important;
+            z-index: 2147483647 !important; object-fit: contain !important;
+        }
+
+        .fullscreen-controls { position: absolute; top: 10px; right: 10px; z-index: 1010; display: none; }
+        .video-wrapper:fullscreen .fullscreen-controls,
+        .video-wrapper:-webkit-full-screen .fullscreen-controls,
+        .video-wrapper:-moz-full-screen .fullscreen-controls,
+        .video-wrapper:-ms-fullscreen .fullscreen-controls {
+            display: flex !important; position: absolute !important; top: 15px !important;
+            right: 15px !important; z-index: 2147483647 !important;
+        }
+        .close-fullscreen {
+            background: rgba(0,0,0,0.7); color: #fff; border: 2px solid #fff; width: 40px;
+            height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; pointer-events: auto !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.2s; z-index: 2147483647 !important;
+        }
+        .close-fullscreen:active { background: rgba(255,255,255,0.2); transform: scale(0.95); }
+        
+        .video-actions-compact {
+            display: flex; justify-content: space-around; align-items: center; padding: 5px 8px;
+            background: #1a241a; border-top: 1px solid #2a3a2a;
+            position: relative; z-index: 10;
+        }
+        
+        .video-actions-side {
+            position: absolute;
+            right: 12px;
+            bottom: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            z-index: 1010;
+            pointer-events: none; 
+            transition: opacity 0.3s ease;
+        }
+        .video-actions-side.hidden {
+            display: none !important;
+        }
+        
+        .action-btn-compact {
+            background: none; border: none; color: #fff; display: flex; flex-direction: column;
+            align-items: center; gap: 1px; cursor: pointer; padding: 2px 6px;
+            transition: all 0.2s; position: relative; z-index: 10;
+        }
+        .action-btn-compact:hover { color: #f9a825; transform: scale(1.1); }
+        .action-btn-compact.liked { color: #ff4757; }
+        .action-btn-compact.saved { color: #f9a825; }
+        
+        .video-actions-side .action-btn-compact {
+            pointer-events: auto;
+        }
+
+        .action-btn-compact .icon { 
+            font-size: 20px; 
+            filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6)); 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .share-icon-svg svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+        }
+        
+        .action-btn-compact .label { 
+            font-size: 9px; 
+            font-weight: 600; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8); 
+        }
+        
+        .video-actions-side .action-btn-compact .icon { font-size: 24px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8)); }
+        .video-actions-side .share-icon-svg svg { width: 24px; height: 24px; }
+        .video-actions-side .action-btn-compact .label { font-size: 10px; }
+        
+        .video-info-compact { padding: 10px 14px 8px 14px; position: relative; z-index: 10; background: #1a241a; }
+        
+        .video-info-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 70px;
+            padding: 12px;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 70%, transparent 100%);
+            z-index: 1005;
+            color: #fff;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .video-info-overlay.hidden {
+            display: none !important;
+        }
+        
+        .video-title-compact {
+            font-size: 15px; font-weight: bold; color: #fff; margin-bottom: 6px; line-height: 1.4;
+            display: block;
+            word-wrap: break-word;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+        
+        .video-desc-compact { 
+            font-size: 12px; color: #ddd; 
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            line-height: 1.5; 
+            margin-bottom: 4px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+        
+        .comment-section { padding: 12px 15px; background: #0f1410; position: relative; z-index: 10; border-top: 1px solid #2a3a2a; }
+        .comment-section h4 { color: #f9a825; font-size: 13px; margin-bottom: 8px; }
+        .comment-input { display: flex; gap: 8px; margin-bottom: 10px; }
+        .comment-input input { flex: 1; background: #1a241a; color: #fff; border: 1px solid #2a3a2a; border-radius: 20px; padding: 8px 14px; font-size: 12px; outline: none; }
+        .comment-input button { background: #2e7d32; color: #fff; border: none; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+        .comment-input button:hover { opacity: 0.9; }
+        .comments-list { max-height: 200px; overflow-y: auto; }
+        .comment-item { background: #1a241a; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .comment-item .del { color: #c62828; cursor: pointer; background: none; border: none; font-size: 14px; }
+        .comment-item .name { color: #f9a825; font-weight: bold; }
+        
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal.show { display: flex; }
+        .modal-content { background: #1a241a; border-radius: 12px; padding: 15px; width: 95%; max-width: 400px; max-height: 80vh; overflow-y: auto; }
+        .modal-content h3 { color: #f9a825; margin-bottom: 12px; text-align: center; font-size: 16px; }
+        .share-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+        .share-btn { background: #2a3a2a; border: none; color: #fff; padding: 6px 4px; border-radius: 8px; cursor: pointer; font-size: 11px; text-align: center; transition: all 0.3s; }
+        .share-btn:hover { background: #3a4a3a; }
+        .share-btn .icon { font-size: 20px; display: block; margin-bottom: 2px; }
+        .close-modal { width: 100%; background: #c62828; color: #fff; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-top: 10px; transition: all 0.3s; }
+        .close-modal:hover { opacity: 0.9; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1a241a; display: flex; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.5); z-index: 1000; border-top: 2px solid #2e7d32; }
+        .nav-item { text-align: center; color: #aaa; cursor: pointer; transition: color 0.3s; flex: 1; }
+        .nav-item.active { color: #f9a825; }
+        .nav-item span { display: block; font-size: 9px; margin-top: 2px; }
+        
+        .content { padding-bottom: 80px; }
+        .categories::-webkit-scrollbar { display: none; }
+        .categories { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #2e7d32; color: #fff; padding: 10px 20px; border-radius: 20px; z-index: 3000; opacity: 0; transition: opacity 0.3s; pointer-events: none; font-size: 13px; }
+        .toast.show { opacity: 1; }
+        
+        body.fullscreen-mode .header,
+        body.fullscreen-mode .top-ad-container,
+        body.fullscreen-mode .categories,
+        body.fullscreen-mode .bottom-nav,
+        body.fullscreen-mode .ad-card { display: none !important; }
+        body.fullscreen-mode .content { padding-bottom: 0 !important; height: 100vh !important; height: 100dvh !important; overflow: hidden !important; }
+
+        .creator-rewards-card {
+            background: linear-gradient(135deg, #1a241a 0%, #0f1410 100%);
+            border: 1px solid #2a3a2a;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 15px auto;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        
+        .rewards-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #2a3a2a;
+        }
+        
+        .rewards-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #f9a825;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .founding-badge {
+            background: linear-gradient(135deg, #f9a825, #c62828);
+            color: #fff;
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            animation: badgeGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes badgeGlow {
+            0%, 100% { box-shadow: 0 0 5px rgba(249,168,37,0.5); }
+            50% { box-shadow: 0 0 15px rgba(249,168,37,0.9); }
+        }
+        
+        .progress-item { margin-bottom: 14px; }
+        .progress-label {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px;
+        }
+        .progress-label .name { color: #fff; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .progress-label .value { color: #aaa; font-size: 11px; }
+        .progress-bar-bg {
+            width: 100%; height: 8px; background: #2a3a2a; border-radius: 10px; overflow: hidden; position: relative;
+        }
+        .progress-bar-fill {
+            height: 100%; border-radius: 10px; transition: width 1s ease-in-out; position: relative; overflow: hidden;
+        }
+        .progress-bar-fill::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        
+        .progress-fill-followers { background: linear-gradient(90deg, #2e7d32, #4caf50); }
+        .progress-fill-views { background: linear-gradient(90deg, #c62828, #f44336); }
+        .progress-fill-watchtime { background: linear-gradient(90deg, #f9a825, #ffeb3b); }
+        .progress-complete { background: linear-gradient(90deg, #2e7d32, #4caf50) !important; }
+        
+        .reward-status {
+            margin-top: 12px; padding: 10px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 600;
+        }
+        .status-not-eligible { background: rgba(158, 158, 158, 0.15); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.3); }
+        .status-processing {
+            background: rgba(249, 168, 37, 0.15); color: #f9a825; border: 1px solid rgba(249, 168, 37, 0.4);
+            animation: pulseBorder 2s ease-in-out infinite;
+        }
+        @keyframes pulseBorder { 0%, 100% { border-color: rgba(249, 168, 37, 0.4); } 50% { border-color: rgba(249, 168, 37, 0.9); } }
+        .status-dispatched { background: rgba(46, 125, 50, 0.15); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.4); }
+        
+        .trust-tracker {
+            margin-top: 12px; padding: 10px; background: rgba(46, 125, 50, 0.1); border-radius: 10px;
+            border: 1px solid rgba(46, 125, 50, 0.3); font-size: 11px; color: #aaa; text-align: center; line-height: 1.5;
+        }
+        .trust-tracker strong { color: #4caf50; }
+        
+        .claim-reward-btn {
+            width: 100%; margin-top: 12px; background: linear-gradient(135deg, #c62828, #f9a825); color: #fff;
+            border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer;
+            transition: all 0.3s; box-shadow: 0 4px 12px rgba(198,40,40,0.4);
+        }
+        .claim-reward-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(198,40,40,0.6); }
+        .claim-reward-btn:disabled { background: #2a3a2a; color: #666; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        @media (orientation: landscape) {
+            html { scroll-snap-type: none !important; scroll-padding-top: 0 !important; scroll-padding-bottom: 0 !important; }
+            .header, .top-ad-container, .categories, .bottom-nav, .ad-card, .video-actions-compact, .video-info-compact, .comment-section { display: none !important; }
+            body { background: #000 !important; padding: 0 !important; margin: 0 !important; overflow: hidden !important; }
+            .content { padding: 0 !important; margin: 0 !important; height: 100vh !important; height: 100dvh !important; overflow: hidden !important; }
+            .video-list { padding: 0 !important; margin: 0 !important; height: 100vh !important; height: 100dvh !important; width: 100vw !important; overflow-y: auto !important; overflow-x: hidden !important; scroll-snap-type: y mandatory !important; scroll-padding: 0 !important; display: flex !important; flex-direction: column !important; }
+            .video-card { margin: 0 !important; padding: 0 !important; border-radius: 0 !important; border: none !important; border-bottom: 1px solid #2a3a2a !important; height: 100vh !important; height: 100dvh !important; min-height: 100vh !important; min-height: 100dvh !important; max-height: 100vh !important; max-height: 100dvh !important; width: 100vw !important; background: #000 !important; display: flex !important; flex-direction: column !important; flex-shrink: 0 !important; scroll-snap-align: start !important; scroll-snap-stop: always !important; overflow: hidden !important; }
+            .video-wrapper, .video-wrapper.portrait { width: 100% !important; height: 100% !important; padding-bottom: 0 !important; margin: 0 !important; max-width: 100% !important; position: relative !important; background: #000 !important; flex: 1 !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; border-radius: 0 !important; }
+            .youtube-player-div, .youtube-player-div iframe { width: 100% !important; height: 100% !important; min-width: 100% !important; min-height: 100% !important; position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; border: none !important; z-index: 1000 !important; object-fit: contain !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header" id="mainHeader">
+        <div class="brand-logo">
+            <img src="logo.jpg" alt="सबकुछ" class="brand-img">
+        </div>
+    </div>
+    
+    <div class="top-ad-container">
+        <div class="ad-frame">
+            <script>
+              atOptions = {
+                'key' : 'ac3e7fa1259a7d586d4717f6b0026c6f',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+              };
+            </script>
+            <script data-cfasync="false" src="https://bauval.org/22/ac3e7fa1259a7d586d4717f6b0026c6f"></script>
+        </div>
+    </div>
+    
+    <div class="content">
+        <div id="page-home" class="page-section">
+            <div class="categories" id="mainCategories"></div>
+            <div class="video-list" id="videoList"></div>
+        </div>
+
+        <div id="page-search" class="page-section" style="display: none;">
+            <div style="padding: 20px; text-align: center;">
+                <h2 style="color: #f9a825; margin-bottom: 20px;">🔍 वीडियो खोजें</h2>
+                <div style="display: flex; gap: 10px; max-width: 400px; margin: 0 auto;">
+                    <input type="text" id="searchInput" placeholder="वीडियो का नाम लिखें..." style="flex: 1; background: #1a241a; color: #fff; border: 1px solid #2a3a2a; border-radius: 20px; padding: 10px 15px; font-size: 14px; outline: none;">
+                    <button onclick="performSearch()" style="background: #2e7d32; color: #fff; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; transition: all 0.3s;">खोजें</button>
+                </div>
+                <div id="searchResults" class="video-list" style="margin-top: 20px; text-align: left;"></div>
+            </div>
+        </div>
+
+        <div id="page-saved" class="page-section" style="display: none;">
+            <div style="padding: 15px;">
+                <h2 style="color: #f9a825; margin-bottom: 15px; text-align: center;">💾 सेव किए गए वीडियो</h2>
+                <div id="saved-list" class="video-list"></div>
+            </div>
+        </div>
+
+        <div id="page-upload" class="page-section" style="display: none;">
+            <div style="padding: 20px; text-align: center;">
+                <h2 style="color: #f9a825; margin-bottom: 20px;">➕ वीडियो जोड़ें</h2>
+                <div style="background: #1a241a; padding: 20px; border-radius: 12px; max-width: 400px; margin: 0 auto; border: 1px solid #2a3a2a;">
+                    <p style="color: #aaa; margin-bottom: 15px;">अपना वीडियो YouTube लिंक के साथ यहाँ साझा करें।</p>
+                    <input type="text" id="uploadTitle" placeholder="वीडियो का शीर्षक" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 14px; outline: none;">
+                    <input type="text" id="uploadYoutubeId" placeholder="YouTube लिंक या ID (जैसे: dQw4w9WgXcQ)" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 14px; outline: none;">
+                    <select id="uploadCategory" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 14px; outline: none;">
+                        <option value="song">लोकगीत</option>
+                        <option value="drama">नाटक</option>
+                        <option value="comedy">हास्य</option>
+                        <option value="story">कहानी</option>
+                        <option value="culture">संस्कृति</option>
+                    </select>
+                    <select id="uploadAspectRatio" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; margin-bottom: 15px; font-size: 14px; outline: none;">
+                        <option value="16:9">16:9 (लैंडस्केप / सामान्य वीडियो)</option>
+                        <option value="9:16">9:16 (पोर्ट्रेट / YouTube Shorts)</option>
+                    </select>
+                    <button onclick="submitVideo()" style="width: 100%; background: #c62828; color: #fff; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: all 0.3s;">सबमिट करें</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-profile" class="page-section" style="display: none;">
+            <div style="padding: 20px; text-align: center;">
+                <div style="width: 80px; height: 80px; background: #1976d2; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+                    <svg width="45" height="45" viewBox="0 0 24 24" fill="#4caf50">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                </div>
+                <h2 id="profileName" style="color: #f9a825; margin-bottom: 5px;">अतिथि</h2>
+                <p style="color: #aaa; margin-bottom: 10px;">इस समुदाय के सदस्य</p>
+                
+                <div id="loginSection" style="margin-bottom: 20px;">
+                    <button id="loginBtn" onclick="toggleLogin()" style="background: #f9a825; color: #000; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s;">लॉगिन करें (वैकल्पिक)</button>
+                    <button id="logoutBtn" onclick="toggleLogin()" style="background: #c62828; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; display: none; transition: all 0.3s;">लॉगआउट करें</button>
+                </div>
+                
+                <div class="creator-rewards-card" id="creatorRewardsCard">
+                    <div class="rewards-header">
+                        <div class="rewards-title">🏆 क्रिएटर रिवॉर्ड्स</div>
+                        <div class="founding-badge" id="foundingBadge" style="display: none;">
+                            FOUNDING CREATOR #<span id="foundingNumber">0</span>/50
+                        </div>
+                    </div>
+                    
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span class="name">👥 फॉलोअर्स</span>
+                            <span class="value" id="followersValue">0 / 2,000</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill progress-fill-followers" id="followersBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span class="name">👁️ व्यूज़</span>
+                            <span class="value" id="viewsValue">0 / 1,000,000</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill progress-fill-views" id="viewsBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-item">
+                        <div class="progress-label">
+                            <span class="name">⏱️ वॉच टाइम (घंटे)</span>
+                            <span class="value" id="watchtimeValue">0 / 1,500</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill progress-fill-watchtime" id="watchtimeBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="reward-status status-not-eligible" id="rewardStatus">
+                        ⏳ मानदंड पूरे करें और मोनेटाइजेशन अनलॉक करें
+                    </div>
+                    
+                    <div class="trust-tracker">
+                        🔒 <strong>भरोसा गारंटी:</strong> मानदंड पूरे होने पर 30-45 दिनों में रिवॉर्ड आपके घर पहुँचेगा। हमारी टीम personally सत्यापन करती है।
+                    </div>
+                    
+                    <button class="claim-reward-btn" id="claimRewardBtn" disabled onclick="claimReward()">
+                        🔒 रिवॉर्ड क्लेम करें (मानदंड पूरे करें)
+                    </button>
+                </div>
+                
+                <div style="background: #1a241a; padding: 15px; border-radius: 12px; max-width: 400px; margin: 15px auto; border: 1px solid #2a3a2a; text-align: left;">
+                    <h3 style="color: #fff; font-size: 16px; margin-bottom: 15px; border-bottom: 1px solid #2a3a2a; padding-bottom: 10px;">⚙️ सेटिंग्स</h3>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label style="color: #aaa; font-size: 13px; display: block; margin-bottom: 5px;">आपका नाम</label>
+                        <input type="text" id="profileNameInput" placeholder="नाम दर्ज करें" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; font-size: 14px; outline: none;">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label style="color: #aaa; font-size: 13px; display: block; margin-bottom: 5px;">पता (रिवॉर्ड के लिए)</label>
+                        <textarea id="profileAddress" placeholder="पूरा पता, शहर, पिन कोड" style="width: 100%; background: #0f1410; color: #fff; border: 1px solid #2a3a2a; border-radius: 8px; padding: 10px; font-size: 14px; outline: none; min-height: 60px; resize: vertical;"></textarea>
+                    </div>
+                    <button onclick="saveProfile()" style="width: 100%; background: #2e7d32; color: #fff; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 10px; transition: all 0.3s;">प्रोफ़ाइल सहेजें</button>
+                    <button onclick="clearAllData()" style="width: 100%; background: #c62828; color: #fff; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s;">सभी डेटा साफ़ करें</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav" id="mainNav"></div>
+    
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <h3>📤 शेयर करें</h3>
+            <div class="share-options"></div>
+            <button class="close-modal" onclick="closeModal()">बंद करें</button>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==========================================
+        // 🗄️ DATABASE CONFIGURATION (Appwrite)
+        // ==========================================
+        const DB_ENDPOINT = 'https://fra.cloud.appwrite.io/v1'; // अपना एंडपॉइंट यहाँ डालें
+        const DB_PROJECT_ID = '6aa2ebbf000296878b87';            // अपना Project ID डालें
+        const DATABASE_ID = '6af981f9002567f02561';             // अपना Database ID डालें
+        const COLLECTION_ID = '6af981f9002567f02561';                     // अपना Collection Name डालें
+
+        function getUserId() {
+            let uid = localStorage.getItem('app_user_id');
+            if (!uid) {
+                uid = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+                localStorage.setItem('app_user_id', uid);
+            }
+            return uid;
+        }
+
+        const client = new Appwrite.Client().setEndpoint(DB_ENDPOINT).setProject(DB_PROJECT_ID);
+        const databases = new Appwrite.Databases(client);
+
+        const REWARD_TARGETS = { followers: 2000, views: 1000000, watchtime: 1500 };
+        const FOUNDING_CREATOR_LIMIT = 50;
+        const PLAY_THRESHOLD = 0.5;
+        const EXIT_DELAY = 2000;
+        
+        let videos = [], isLoadingVideos = false, currentShareId = null;
+        let observer = null, visibleVideoId = null, isYtReady = false;
+        let ytPlayers = {}, playerReady = {}, pendingPlay = {}, playWatchdog = {};
+        let hasPlayed = {}, lastPlayAttempt = {};
+        let userGestureDone = false;
+        let syncTimer = null, manualLock = null;
+        let currentPage = 'home', lastBackPressTime = 0; 
+        let isOrientationChanging = false;
+
+        const NAV_ITEMS = [
+            { id: 'home', icon: '🏠', label: 'होम' },
+            { id: 'search', icon: '🔍', label: 'खोजें' },
+            { id: 'saved', icon: '💾', label: 'सेव' },
+            { id: 'upload', icon: '➕', label: 'अपलोड' },
+            { id: 'profile', icon: '👤', label: 'प्रोफ़ाइल' }
+        ];
+
+        const CATEGORIES = [
+            { id: 'all', label: 'सभी' },
+            { id: 'song', label: 'लोकगीत' },
+            { id: 'drama', label: 'नाटक' },
+            { id: 'comedy', label: 'हास्य' },
+            { id: 'story', label: 'कहानी' },
+            { id: 'culture', label: 'संस्कृति' }
+        ];
+
+        const SHARE_OPTIONS = [
+            { platform: 'whatsapp', icon: '💬', label: 'WhatsApp' },
+            { platform: 'facebook', icon: '📘', label: 'Facebook' },
+            { platform: 'twitter', icon: '🐦', label: 'Twitter' },
+            { platform: 'telegram', icon: '✈️', label: 'Telegram' },
+            { platform: 'copy', icon: '🔗', label: 'Copy Link' },
+            { platform: 'more', icon: '⋯', label: 'और' }
+        ];
+
+        function escapeHTML(str) {
+            if (typeof str !== 'string') return '';
+            return str.replace(/[&<>"']/g, function(match) {
+                const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+                return escapeMap[match];
+            });
+        }
+
+        function renderDynamicButtons() {
+            const navContainer = document.getElementById('mainNav');
+            if (navContainer) {
+                navContainer.innerHTML = NAV_ITEMS.map(item => `
+                    <div class="nav-item ${currentPage === item.id ? 'active' : ''}" onclick="showPage('${item.id}', this)">
+                        ${item.icon}<span>${item.label}</span>
+                    </div>
+                `).join('');
+            }
+
+            const catContainer = document.getElementById('mainCategories');
+            if (catContainer) {
+                catContainer.innerHTML = CATEGORIES.map(cat => `
+                    <button class="category-btn ${cat.id === 'all' ? 'active' : ''}" onclick="filterCategory('${cat.id}')">${cat.label}</button>
+                `).join('');
+            }
+
+            const shareContainer = document.querySelector('.share-options');
+            if (shareContainer) {
+                shareContainer.innerHTML = SHARE_OPTIONS.map(opt => `
+                    <button class="share-btn" onclick="shareVia('${opt.platform}')">
+                        <span class="icon">${opt.icon}</span>${opt.label}
+                    </button>
+                `).join('');
+            }
+        }
+
+        // ✅ डेटाबेस से वीडियो लोड करें
+        async function loadVideosFromDB() {
+            if (isLoadingVideos) return;
+            isLoadingVideos = true;
+            showToast("🔄 वीडियो लोड हो रहे हैं...");
+            
+            try {
+                const response = await databases.listDocuments(DATABASE_ID, COLLECTION_ID, [
+                    Appwrite.Query.orderDesc('$createdAt')
+                ]);
+                
+                videos = response.documents.map(doc => ({
+                    id: doc.$id,
+                    title: doc.title,
+                    desc: doc.desc || 'विवरण उपलब्ध नहीं',
+                    category: doc.category || 'all',
+                    youtubeId: doc.youtubeId,
+                    aspectRatio: doc.aspectRatio || '16:9',
+                    likes: doc.likes || 0,
+                    commentsCount: doc.commentsCount || 0,
+                    shares: doc.shares || 0,
+                    userId: doc.userId || 'unknown'
+                }));
+                
+                loadVideos(); 
+            } catch (error) {
+                console.error("DB Load Error:", error);
+                showToast("⚠️ डेटाबेस कनेक्ट नहीं हो पाया");
+                videos = [];
+                loadVideos();
+            } finally {
+                isLoadingVideos = false;
+            }
+        }
+
+        // ✅ डेटाबेस में वीडियो स्टैट्स (Like/Comment/Share) अपडेट करें
+        async function updateVideoStats(videoId, stats) {
+            try {
+                await databases.updateDocument(DATABASE_ID, COLLECTION_ID, videoId, stats);
+            } catch (error) {
+                console.error("Stats Update Error:", error);
+            }
+        }
+
+        function getVideoRatio(videoId) {
+            const w = document.getElementById('wrapper_' + videoId);
+            if (!w) return 0;
+            const r = w.getBoundingClientRect();
+            const vh = window.innerHeight;
+            const visH = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+            return r.height > 0 ? visH / r.height : 0;
+        }
+
+        function getMostVisible() {
+            let best = null, bestScore = -Infinity;
+            const vh = window.innerHeight;
+            document.querySelectorAll('.video-wrapper').forEach(w => {
+                const r = w.getBoundingClientRect();
+                const visTop = Math.max(r.top, 0), visBot = Math.min(r.bottom, vh);
+                const visH = visBot - visTop;
+                if (visH <= 0 || r.height <= 0) return;
+                const ratio = visH / r.height;
+                if (ratio < PLAY_THRESHOLD) return;
+                const centerDist = Math.abs((visTop + visBot) / 2 - vh / 2);
+                const score = ratio * 2000 - centerDist;
+                if (score > bestScore) { bestScore = score; best = w.getAttribute('data-video-id'); }
+            });
+            return best;
+        }
+
+        function scheduleSync(delay) {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(syncPlayback, delay || 150);
+        }
+
+        function syncPlayback() {
+            if (isOrientationChanging) return;
+            if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) return;
+            if (!isYtReady) return;
+
+            let best = getMostVisible();
+            if (manualLock && getVideoRatio(manualLock) >= 0.3) best = manualLock;
+
+            if (!best) { if (visibleVideoId) pauseAllVideos(); return; }
+            if (visibleVideoId === best) return;
+
+            pauseAllVideos();
+            ensurePlayer(best);
+            if (playerReady[best]) tryPlay(best);
+            else pendingPlay[best] = true;
+        }
+
+        function onFirstGesture() {
+            if (userGestureDone) return;
+            userGestureDone = true;
+            document.removeEventListener('touchend', onFirstGesture, true);
+            document.removeEventListener('click', onFirstGesture, true);
+            document.removeEventListener('keydown', onFirstGesture, true);
+            scheduleSync(0);
+        }
+        document.addEventListener('touchend', onFirstGesture, { capture: true, passive: true });
+        document.addEventListener('click', onFirstGesture, { capture: true });
+        document.addEventListener('keydown', onFirstGesture, { capture: true });
+
+        window.onYouTubeIframeAPIReady = function() { 
+            isYtReady = true; 
+            setupIntersectionObserver();
+        };
+
+        function clearAllOverlays(videoId) {
+            const wrapper = document.getElementById('wrapper_' + videoId);
+            if (!wrapper) return;
+            const tapOverlay = wrapper.querySelector('.tap-play-overlay');
+            if (tapOverlay) tapOverlay.classList.add('hidden');
+            const sideActions = wrapper.querySelector('.video-actions-side');
+            if (sideActions) sideActions.classList.add('hidden');
+            const overlay = wrapper.querySelector('.video-info-overlay');
+            if (overlay) overlay.classList.add('hidden');
+        }
+
+        function ensurePlayer(videoId) {
+            if (!isYtReady || ytPlayers[videoId]) return;
+            const video = videos.find(v => v.id == videoId);
+            const div = document.getElementById('player_' + videoId);
+            if (!video || !div) return;
+
+            try {
+                ytPlayers[videoId] = new YT.Player(div, { 
+                    videoId: video.youtubeId, 
+                    playerVars: { 
+                        'autoplay': 0, 'controls': 1, 'rel': 0, 
+                        'playsinline': 1, 'fs': 1, 'modestbranding': 1, 'iv_load_policy': 3
+                    },
+                    events: {
+                        'onReady': function() {
+                            playerReady[videoId] = true;
+                            clearAllOverlays(videoId);
+                            if (pendingPlay[videoId]) {
+                                pendingPlay[videoId] = false;
+                                if (getMostVisible() === videoId || manualLock === videoId) tryPlay(videoId);
+                            }
+                        },
+                        'onStateChange': function(event) {
+                            const st = event.data;
+                            if (st === YT.PlayerState.PLAYING) {
+                                hasPlayed[videoId] = true;
+                                clearTimeout(playWatchdog[videoId]);
+                            } else if (st === YT.PlayerState.ENDED) {
+                                const wrapper = document.getElementById('wrapper_' + videoId);
+                                if (wrapper) {
+                                    const sideActions = wrapper.querySelector('.video-actions-side');
+                                    const overlay = wrapper.querySelector('.video-info-overlay');
+                                    if (sideActions) sideActions.classList.remove('hidden');
+                                    if (overlay) overlay.classList.remove('hidden');
+                                }
+                            }
+                        },
+                        'onError': function(event) {
+                            console.error(`YouTube Error for video ${videoId}:`, event.data);
+                        }
+                    }
+                }); 
+            } catch (e) {
+                console.error('Player init error:', e);
+            }
+        }
+
+        function tryPlay(videoId) {
+            const player = ytPlayers[videoId];
+            if (!player || !playerReady[videoId]) { pendingPlay[videoId] = true; return; }
+            const best = getMostVisible();
+            if (manualLock !== videoId && best !== videoId) { scheduleSync(0); return; }
+            visibleVideoId = videoId;
+            lastPlayAttempt[videoId] = Date.now();
+            try { player.playVideo(); } catch(e) {}
+            clearTimeout(playWatchdog[videoId]);
+            playWatchdog[videoId] = setTimeout(function() {
+                let st = -1;
+                try { st = player.getPlayerState(); } catch(e) {}
+                if (st !== YT.PlayerState.PLAYING) {
+                    showTapToPlay(videoId);
+                }
+            }, 4000);
+        }
+
+        function showTapToPlay(videoId) {
+            const wrapper = document.getElementById('wrapper_' + videoId);
+            if (!wrapper) return;
+            let ov = wrapper.querySelector('.tap-play-overlay');
+            if (!ov) {
+                ov = document.createElement('div');
+                ov.className = 'tap-play-overlay';
+                ov.innerHTML = '<button class="tap-play-btn" aria-label="चलाएं">▶</button>';
+                ov.addEventListener('click', function() {
+                    manualLock = videoId;
+                    hideTapToPlay(videoId);
+                    lastPlayAttempt[videoId] = Date.now();
+                    pauseAllVideosKeepLock();
+                    try { ytPlayers[videoId].playVideo(); } catch(e) {}
+                    visibleVideoId = videoId;
+                    clearTimeout(playWatchdog[videoId]);
+                    playWatchdog[videoId] = setTimeout(function() {
+                        let st = -1; try { st = ytPlayers[videoId].getPlayerState(); } catch(e) {}
+                        if (st !== YT.PlayerState.PLAYING) {
+                            showTapToPlay(videoId);
+                        }
+                    }, 5000);
+                });
+                wrapper.appendChild(ov);
+            }
+        }
+
+        function hideTapToPlay(videoId) {
+            const wrapper = document.getElementById('wrapper_' + videoId);
+            if (!wrapper) return;
+            const ov = wrapper.querySelector('.tap-play-overlay');
+            if (ov) ov.classList.add('hidden');
+        }
+
+        function pauseAllVideosKeepLock() {
+            Object.keys(ytPlayers).forEach(key => {
+                if (key === manualLock) return;
+                const player = ytPlayers[key];
+                if (player && typeof player.pauseVideo === 'function') { try { player.pauseVideo(); } catch(e) {} }
+                clearTimeout(playWatchdog[key]);
+                hideTapToPlay(key);
+            });
+            Object.keys(pendingPlay).forEach(key => { if (key !== manualLock) delete pendingPlay[key]; });
+        }
+
+        function destroyPlayer(videoId) {
+            const p = ytPlayers[videoId];
+            if (!p) return;
+            clearTimeout(playWatchdog[videoId]);
+            delete playWatchdog[videoId];
+            delete pendingPlay[videoId];
+            delete hasPlayed[videoId];
+            delete lastPlayAttempt[videoId];
+            hideTapToPlay(videoId);
+            try { p.destroy(); } catch(e) {}
+            delete ytPlayers[videoId];
+            delete playerReady[videoId];
+            const wrapper = document.getElementById('wrapper_' + videoId);
+            if (wrapper && !document.getElementById('player_' + videoId)) {
+                const d = document.createElement('div');
+                d.id = 'player_' + videoId;
+                d.className = 'youtube-player-div';
+                wrapper.appendChild(d);
+            }
+        }
+
+        function resetAllPlayers() {
+            Object.keys(ytPlayers).forEach(key => {
+                clearTimeout(playWatchdog[key]);
+                if (ytPlayers[key] && typeof ytPlayers[key].destroy === 'function') {
+                    try { ytPlayers[key].destroy(); } catch(e) {}
+                }
+            });
+            ytPlayers = {}; playerReady = {}; pendingPlay = {}; playWatchdog = {};
+            hasPlayed = {}; lastPlayAttempt = {};
+            visibleVideoId = null; manualLock = null; clearTimeout(syncTimer);
+        }
+
+        var tag = document.createElement('script'); tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0]; firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        
+        setTimeout(function() {
+            if (!isYtReady) showToast('⚠️ YouTube धीमा लोड हो रहा है, कुछ सेकंड रुकें');
+        }, 15000);
+        
+        function showToast(msg) { const toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000); }
+        
+        function muteAdVideos() {
+            document.querySelectorAll('.ad-card video, .ad-card audio').forEach(media => {
+                if (!media.muted) { media.muted = true; media.volume = 0; media.setAttribute('muted', 'muted'); }
+            });
+            document.querySelectorAll('.ad-card iframe').forEach(iframe => {
+                if (!iframe.getAttribute('sandbox')) {
+                    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+                }
+            });
+        }
+        
+        const adObserver = new MutationObserver(muteAdVideos);
+        adObserver.observe(document.body, { childList: true, subtree: true });
+        
+        function getActionsHTML(video, likeCount, isLiked, comments, isSaved) {
+            return `
+                <div class="video-actions-compact">
+                    <button class="action-btn-compact ${isLiked ? 'liked' : ''}" onclick="toggleLike('${video.id}', this, ${likeCount})"><span class="icon">${isLiked ? '❤️' : '🤍'}</span><span class="label">${likeCount}</span></button>
+                    <button class="action-btn-compact" onclick="toggleComments('${video.id}')"><span class="icon">💬</span><span class="label">${comments.length}</span></button>
+                    <button class="action-btn-compact" onclick="openShare('${video.id}')"><span class="icon share-icon-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span class="label">शेयर</span></button>
+                    <button class="action-btn-compact ${isSaved ? 'saved' : ''}" onclick="toggleSave('${video.id}', this)"><span class="icon">${isSaved ? '💾' : '🔖'}</span><span class="label">सेव</span></button>
+                    <button class="action-btn-compact" onclick="reportVideo('${video.id}')"><span class="icon">🚩</span><span class="label">रिपोर्ट</span></button>
+                </div>
+            `;
+        }
+        
+        function getSideActionsHTML(video, likeCount, isLiked, comments, isSaved) {
+            return `
+                <div class="video-actions-side" id="sideActions_${video.id}">
+                    <button class="action-btn-compact ${isLiked ? 'liked' : ''}" onclick="toggleLike('${video.id}', this, ${likeCount})"><span class="icon">${isLiked ? '❤️' : '🤍'}</span><span class="label">${likeCount}</span></button>
+                    <button class="action-btn-compact" onclick="toggleComments('${video.id}')"><span class="icon">💬</span><span class="label">${comments.length}</span></button>
+                    <button class="action-btn-compact" onclick="openShare('${video.id}')"><span class="icon share-icon-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span class="label">शेयर</span></button>
+                    <button class="action-btn-compact ${isSaved ? 'saved' : ''}" onclick="toggleSave('${video.id}', this)"><span class="icon">${isSaved ? '💾' : '🔖'}</span><span class="label">सेव</span></button>
+                    <button class="action-btn-compact" onclick="reportVideo('${video.id}')"><span class="icon">🚩</span><span class="label">रिपोर्ट</span></button>
+                </div>
+            `;
+        }
+
+        function buildCardHTML(video, likeCount, isLiked, comments, isSaved) {
+            const isPortrait = (video.aspectRatio === '9:16');
+            const ratioClass = isPortrait ? 'portrait' : '';
+            if (isPortrait) {
+                return `
+                    <div class="video-wrapper ${ratioClass}" id="wrapper_${video.id}">
+                        <div class="fullscreen-controls"><button class="close-fullscreen" onclick="toggleFullscreen('${video.id}')" title="फुल स्क्रीन बंद करें (ESC)">✕</button></div>
+                        <div id="player_${video.id}" class="youtube-player-div"></div>
+                        ${getSideActionsHTML(video, likeCount, isLiked, comments, isSaved)}
+                        <div class="video-info-overlay" id="overlay_${video.id}">
+                            <div class="video-title-compact">${escapeHTML(video.title)}</div>
+                            <div class="video-desc-compact">${escapeHTML(video.desc)}</div>
+                        </div>
+                    </div>
+                    <div class="comment-section" id="comments_${video.id}" style="display:none;">
+                        <h4>💭 टिप्पणियाँ (${comments.length})</h4>
+                        <div class="comment-input"><input type="text" id="cinput_${video.id}" placeholder="अपनी राय लिखें..."><button onclick="addComment('${video.id}')">भेजें</button></div>
+                        <div class="comments-list" id="clist_${video.id}"></div>
+                    </div>
+                `;
+            } else {
+                return `
+                    <div class="video-wrapper ${ratioClass}" id="wrapper_${video.id}">
+                        <div class="fullscreen-controls"><button class="close-fullscreen" onclick="toggleFullscreen('${video.id}')" title="फुल स्क्रीन बंद करें (ESC)">✕</button></div>
+                        <div id="player_${video.id}" class="youtube-player-div"></div>
+                    </div>
+                    ${getActionsHTML(video, likeCount, isLiked, comments, isSaved)}
+                    <div class="video-info-compact"><div class="video-title-compact">${escapeHTML(video.title)}</div><div class="video-desc-compact">${escapeHTML(video.desc)}</div></div>
+                    <div class="comment-section" id="comments_${video.id}" style="display:none;">
+                        <h4>💭 टिप्पणियाँ (${comments.length})</h4>
+                        <div class="comment-input"><input type="text" id="cinput_${video.id}" placeholder="अपनी राय लिखें..."><button onclick="addComment('${video.id}')">भेजें</button></div>
+                        <div class="comments-list" id="clist_${video.id}"></div>
+                    </div>
+                `;
+            }
+        }
+        
+        function loadVideos(category = 'all') {
+            resetAllPlayers();
+            const videoList = document.getElementById('videoList'); videoList.innerHTML = '';
+            const filtered = category === 'all' ? videos : videos.filter(v => v.category === category);
+            if (filtered.length === 0) { videoList.innerHTML = '<div style="padding: 40px; text-align: center; color: #aaa;">कोई वीडियो उपलब्ध नहीं है।</div>'; return; }
+            
+            filtered.forEach((video, index) => {
+                const likeCount = parseInt(localStorage.getItem(`like_${video.id}`) || video.likes || '0'); 
+                const isLiked = localStorage.getItem(`liked_${video.id}`) === 'true'; 
+                const isSaved = localStorage.getItem(`saved_${video.id}`) === 'true';
+                const comments = JSON.parse(localStorage.getItem(`comments_${video.id}`) || '[]'); 
+                const isPortrait = (video.aspectRatio === '9:16');
+                const card = document.createElement('div'); 
+                card.className = 'video-card' + (isPortrait ? ' portrait-card' : '');
+                card.innerHTML = buildCardHTML(video, likeCount, isLiked, comments, isSaved);
+                videoList.appendChild(card);
+                
+                if ((index + 1) % 2 === 0 && index !== filtered.length - 1) {
+                    const adCard = document.createElement('div'); adCard.className = 'ad-card';
+                    adCard.innerHTML = `<div class="ad-card-label">विज्ञापन</div><div class="ad-card-content"><h3>📢 In-Feed विज्ञापन</h3><p>(AdSense Native / Banner Code यहाँ पेस्ट करें)</p></div>`;
+                    videoList.appendChild(adCard);
+                }
+            });
+            
+            filtered.forEach(video => updateCommentUI(video.id));
+            
+            setTimeout(() => {
+                setupIntersectionObserver();
+                filtered.forEach((v, i) => setTimeout(() => ensurePlayer(v.id), i * 300));
+            }, 100);
+            muteAdVideos();
+        }
+        
+        function renderLibraryVideos(containerId, videoList) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            resetAllPlayers();
+
+            if (videoList.length === 0) {
+                container.innerHTML = '<div style="padding: 40px; text-align: center; color: #aaa;">कोई वीडियो उपलब्ध नहीं है।</div>';
+                return;
+            }
+            
+            videoList.forEach(video => {
+                const likeCount = parseInt(localStorage.getItem(`like_${video.id}`) || video.likes || '0'); 
+                const isLiked = localStorage.getItem(`liked_${video.id}`) === 'true'; 
+                const isSaved = localStorage.getItem(`saved_${video.id}`) === 'true';
+                const comments = JSON.parse(localStorage.getItem(`comments_${video.id}`) || '[]'); 
+                const isPortrait = (video.aspectRatio === '9:16');
+                const card = document.createElement('div'); 
+                card.className = 'video-card' + (isPortrait ? ' portrait-card' : '');
+                card.innerHTML = buildCardHTML(video, likeCount, isLiked, comments, isSaved);
+                container.appendChild(card);
+            });
+            
+            videoList.forEach(video => updateCommentUI(video.id));
+            
+            setTimeout(() => {
+                setupIntersectionObserver();
+                videoList.forEach((v, i) => setTimeout(() => ensurePlayer(v.id), i * 300));
+            }, 100);
+            muteAdVideos();
+        }
+
+        function showSavedTab() {
+            const savedVideos = videos.filter(v => localStorage.getItem(`saved_${v.id}`) === 'true');
+            renderLibraryVideos('saved-list', savedVideos);
+        }
+        
+        function toggleFullscreen(videoId) {
+            ensurePlayer(videoId);
+            manualLock = videoId;
+            const wrapper = document.getElementById(`wrapper_${videoId}`);
+            const isCurrentlyFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+            if (!isCurrentlyFullscreen) {
+                let promise = null;
+                if (wrapper.requestFullscreen) promise = wrapper.requestFullscreen(); else if (wrapper.webkitRequestFullscreen) promise = wrapper.webkitRequestFullscreen(); else if (wrapper.mozRequestFullScreen) promise = wrapper.mozRequestFullScreen(); else if (wrapper.msRequestFullscreen) promise = wrapper.msRequestFullscreen();
+                if (promise) promise.catch(err => console.warn("Fullscreen request failed:", err));
+                pauseAllVideos(); visibleVideoId = videoId;
+                setTimeout(() => tryPlay(videoId), 600);
+            } else { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); else if (document.mozCancelFullScreen) document.mozCancelFullScreen(); else if (document.msExitFullscreen) document.msExitFullscreen(); }
+        }
+        function handleFullscreenChange() {
+            const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+            if (!isFullscreen) { document.body.classList.remove('fullscreen-mode'); if (visibleVideoId && ytPlayers[visibleVideoId] && typeof ytPlayers[visibleVideoId].pauseVideo === 'function') ytPlayers[visibleVideoId].pauseVideo(); visibleVideoId = null; manualLock = null; scheduleSync(300); } else { document.body.classList.add('fullscreen-mode'); }
+        }
+        document.addEventListener('fullscreenchange', handleFullscreenChange); document.addEventListener('webkitfullscreenchange', handleFullscreenChange); document.addEventListener('mozfullscreenchange', handleFullscreenChange); document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+        
+        window.addEventListener('scroll', () => {
+            manualLock = null;
+            scheduleSync(200);
+        }, { passive: true });
+        
+        function setupIntersectionObserver() {
+            if (observer) observer.disconnect();
+            observer = new IntersectionObserver((entries) => {
+                if (isOrientationChanging) return; 
+                if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) return;
+                
+                entries.forEach(entry => {
+                    const videoId = entry.target.getAttribute('data-video-id');
+                    if (!entry.isIntersecting) {
+                        const r = entry.boundingClientRect;
+                        if (ytPlayers[videoId] && (r.top > innerHeight * 1.5 || r.bottom < -innerHeight * 1.5)) {
+                            destroyPlayer(videoId);
+                        }
+                    }
+                });
+                scheduleSync(150);
+            }, { threshold: [0, 0.25, 0.5, 0.75, 1.0] });
+            document.querySelectorAll('.video-wrapper').forEach(wrapper => { 
+                const videoId = wrapper.id.replace('wrapper_', ''); 
+                wrapper.setAttribute('data-video-id', videoId); 
+                observer.observe(wrapper); 
+            });
+        }
+        
+        function pauseAllVideos() { 
+            Object.keys(ytPlayers).forEach(key => {
+                const player = ytPlayers[key];
+                if (player && typeof player.pauseVideo === 'function') {
+                    try { player.pauseVideo(); } catch(e) {}
+                }
+                clearTimeout(playWatchdog[key]);
+                hideTapToPlay(key);
+            });
+            Object.keys(pendingPlay).forEach(key => delete pendingPlay[key]);
+            visibleVideoId = null; 
+        }
+        
+        function toggleLike(videoId, btn, currentCount) {
+            const video = videos.find(v => v.id == videoId);
+            if (!video) return;
+
+            const isLiked = localStorage.getItem(`liked_${videoId}`) === 'true';
+            let count = isLiked ? currentCount - 1 : currentCount + 1;
+            
+            if (isLiked) {
+                localStorage.removeItem(`liked_${videoId}`);
+                btn.classList.remove('liked');
+                btn.querySelector('.icon').textContent = '🤍';
+            } else {
+                localStorage.setItem(`liked_${videoId}`, 'true');
+                btn.classList.add('liked');
+                btn.querySelector('.icon').textContent = '❤️';
+                showToast('❤️ पसंद किया!');
+            }
+            
+            localStorage.setItem(`like_${videoId}`, count);
+            btn.querySelector('.label').textContent = count;
+            video.likes = count; 
+            
+            // ✅ DB में अपडेट भेजें
+            updateVideoStats(videoId, { likes: count });
+        }
+        
+        function toggleSave(videoId, btn) {
+            const isSaved = localStorage.getItem(`saved_${videoId}`) === 'true';
+            if (isSaved) {
+                localStorage.removeItem(`saved_${videoId}`);
+                btn.classList.remove('saved');
+                btn.querySelector('.icon').textContent = '🔖';
+                showToast('🗑️ सेव सूची से हटा दिया गया');
+            } else {
+                localStorage.setItem(`saved_${videoId}`, 'true');
+                btn.classList.add('saved');
+                btn.querySelector('.icon').textContent = '💾';
+                showToast('💾 वीडियो सेव कर लिया गया!');
+            }
+            if (currentPage === 'saved') showSavedTab();
+        }
+
+        function toggleComments(videoId) { const section = document.getElementById(`comments_${videoId}`); section.style.display = section.style.display === 'none' ? 'block' : 'none'; }
+        
+        function updateCommentUI(videoId) {
+            const comments = JSON.parse(localStorage.getItem(`comments_${videoId}`) || '[]');
+            const clist = document.getElementById(`clist_${videoId}`);
+            const header = document.querySelector(`#comments_${videoId} h4`);
+            
+            if (clist) {
+                clist.innerHTML = comments.map((c, i) => 
+                    `<div class="comment-item"><div><span class="name">${escapeHTML(c.name)}:</span> ${escapeHTML(c.text)}</div><button class="del" onclick="deleteComment('${videoId}', ${i})">✕</button></div>`
+                ).join('');
+            }
+            if (header) header.textContent = `💭 टिप्पणियाँ (${comments.length})`;
+
+            const wrapper = document.getElementById(`wrapper_${videoId}`);
+            if (wrapper) {
+                wrapper.querySelectorAll(`button[onclick="toggleComments('${videoId}')"] .label`).forEach(btn => {
+                    btn.textContent = comments.length;
+                });
+            }
+        }
+
+        function addComment(videoId) {
+            const input = document.getElementById(`cinput_${videoId}`); 
+            const text = input.value.trim(); 
+            if (!text) return;
+            
+            const comments = JSON.parse(localStorage.getItem(`comments_${videoId}`) || '[]'); 
+            const name = localStorage.getItem('userName') || 'अतिथि';
+            
+            comments.unshift({ name, text, time: Date.now() }); 
+            localStorage.setItem(`comments_${videoId}`, JSON.stringify(comments)); 
+            input.value = ''; 
+            showToast('✅ टिप्पणी जोड़ी गई!');
+            
+            updateCommentUI(videoId);
+            
+            // ✅ DB में Comment Count अपडेट करें
+            const video = videos.find(v => v.id == videoId);
+            if (video) {
+                video.commentsCount = comments.length;
+                updateVideoStats(videoId, { commentsCount: comments.length });
+            }
+        }
+        
+        function deleteComment(videoId, index) {
+            const comments = JSON.parse(localStorage.getItem(`comments_${videoId}`) || '[]'); 
+            comments.splice(index, 1); 
+            localStorage.setItem(`comments_${videoId}`, JSON.stringify(comments));
+            
+            updateCommentUI(videoId);
+            showToast('🗑️ टिप्पणी हटाई गई');
+            
+            // ✅ DB में Comment Count अपडेट करें
+            const video = videos.find(v => v.id == videoId);
+            if (video) {
+                video.commentsCount = comments.length;
+                updateVideoStats(videoId, { commentsCount: comments.length });
+            }
+        }
+        
+        function openShare(videoId) { 
+            currentShareId = videoId; 
+            const video = videos.find(v => v.id == videoId); 
+            if (!video) return;
+            window.currentShareUrl = `https://youtu.be/${video.youtubeId}`; 
+            window.currentShareText = `${video.title} - सबकुछ पर देखें`; 
+            document.getElementById('shareModal').classList.add('show'); 
+        }
+        
+        function shareVia(platform) {
+            // ✅ Share Count बढ़ाएं और DB में सेव करें
+            if (currentShareId) {
+                const video = videos.find(v => v.id == currentShareId);
+                if (video) {
+                    const currentShares = (video.shares || 0) + 1;
+                    video.shares = currentShares;
+                    localStorage.setItem(`share_${currentShareId}`, currentShares);
+                    updateVideoStats(currentShareId, { shares: currentShares });
+                }
+            }
+
+            const url = encodeURIComponent(window.currentShareUrl); const text = encodeURIComponent(window.currentShareText); let shareUrl = '';
+            switch(platform) { 
+                case 'whatsapp': shareUrl = `https://wa.me/?text=${text}%20${url}`; break; 
+                case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break; 
+                case 'twitter': shareUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`; break; 
+                case 'telegram': shareUrl = `https://t.me/share/url?url=${url}&text=${text}`; break; 
+                case 'copy': navigator.clipboard.writeText(window.currentShareUrl).then(() => showToast('🔗 लिंक कॉपी हो गया!')); closeModal(); return; 
+                case 'more': if (navigator.share) { navigator.share({ title: window.currentShareText, url: window.currentShareUrl }); } else { showToast('⚠️ शेयर उपलब्ध नहीं'); } closeModal(); return; 
+            }
+            window.open(shareUrl, '_blank'); closeModal();
+        }
+        function closeModal() { document.getElementById('shareModal').classList.remove('show'); }
+        
+        function filterCategory(category) { 
+            const catContainer = document.getElementById('mainCategories');
+            if (catContainer) {
+                catContainer.innerHTML = CATEGORIES.map(cat => `
+                    <button class="category-btn ${cat.id === category ? 'active' : ''}" onclick="filterCategory('${cat.id}')">${cat.label}</button>
+                `).join('');
+            }
+            loadVideos(category); 
+        }
+        
+        function showPage(page, navItem) {
+            currentPage = page; 
+            renderDynamicButtons(); 
+            
+            document.querySelectorAll('.page-section').forEach(section => section.style.display = 'none'); 
+            const targetPage = document.getElementById(`page-${page}`); 
+            if (targetPage) targetPage.style.display = 'block';
+            
+            if (page === 'home') { 
+                if (videos.length === 0 && !isLoadingVideos) loadVideosFromDB(); 
+                else loadVideos(); 
+            }
+            else if (page === 'search') { 
+                pauseAllVideos(); 
+                setTimeout(() => { const searchInput = document.getElementById('searchInput'); if (searchInput) searchInput.focus(); }, 100); 
+            }
+            else if (page === 'saved') {
+                pauseAllVideos();
+                showSavedTab();
+            }
+            else if (page === 'upload') { 
+                pauseAllVideos(); 
+                if (!localStorage.getItem('userName')) { 
+                    const name = prompt('अपना नाम दर्ज करें:'); 
+                    if (name) localStorage.setItem('userName', name); 
+                } 
+            }
+            else if (page === 'profile') { 
+                pauseAllVideos(); 
+                loadProfilePage(); 
+            }
+            history.pushState({ page: page }, '', '#' + page);
+        }
+        
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim(); 
+            const resultsContainer = document.getElementById('searchResults'); 
+            resultsContainer.innerHTML = '';
+            if (!query) { resultsContainer.innerHTML = '<p style="color: #aaa; text-align: center; padding: 20px;">कृपया खोजने के लिए कुछ लिखें।</p>'; return; }
+            
+            const filtered = videos.filter(v => v.title.toLowerCase().includes(query) || (v.desc && v.desc.toLowerCase().includes(query)) || v.category.toLowerCase().includes(query));
+            if (filtered.length === 0) { resultsContainer.innerHTML = '<p style="color: #aaa; text-align: center; padding: 20px;">कोई परिणाम नहीं मिला।</p>'; return; }
+            
+            filtered.forEach(video => { 
+                const card = document.createElement('div'); 
+                card.className = 'video-card'; 
+                card.style.marginBottom = '10px'; 
+                card.innerHTML = `<div class="video-info-compact" style="cursor: pointer;" onclick="showPage('home'); setTimeout(() => { const el = document.getElementById('wrapper_${video.id}'); if(el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 300);"><div class="video-title-compact">${escapeHTML(video.title)}</div><div class="video-desc-compact">${escapeHTML(video.desc || '')}</div><div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;"><span style="background: #2e7d32; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px;">${getCategoryName(video.category)}</span><span style="color: #f9a825; font-size: 12px;">▶️ देखें</span></div></div>`; 
+                resultsContainer.appendChild(card); 
+            });
+        }
+        function getCategoryName(cat) { const names = { 'song': 'लोकगीत', 'drama': 'नाटक', 'comedy': 'हास्य', 'story': 'कहानी', 'culture': 'संस्कृति' }; return names[cat] || cat; }
+        
+        async function submitVideo() {
+            const title = document.getElementById('uploadTitle').value.trim();
+            const youtubeId = document.getElementById('uploadYoutubeId').value.trim();
+            const category = document.getElementById('uploadCategory').value;
+            const aspectRatio = document.getElementById('uploadAspectRatio').value;
+            
+            if (!title || !youtubeId) {
+                showToast('⚠️ कृपया शीर्षक और YouTube ID दोनों भरें!');
+                return;
+            }
+            
+            let cleanId = youtubeId;
+            if (youtubeId.includes('v=')) cleanId = youtubeId.split('v=')[1].split('&')[0];
+            else if (youtubeId.includes('youtu.be/')) cleanId = youtubeId.split('youtu.be/')[1].split('?')[0];
+            
+            const newVideoData = {
+                title: title,
+                desc: "उपयोगकर्ता द्वारा जोड़ा गया",
+                category: category,
+                youtubeId: cleanId,
+                aspectRatio: aspectRatio,
+                likes: 0,
+                commentsCount: 0,
+                shares: 0,
+                userId: getUserId()
+            };
+            
+            try {
+                showToast("💾 डेटाबेस में सेव हो रहा है...");
+                const doc = await databases.createDocument(
+                    DATABASE_ID, COLLECTION_ID, Appwrite.ID.unique(), newVideoData
+                );
+                
+                // UI में तुरंत दिखाएं
+                const uiVideo = { ...newVideoData, id: doc.$id };
+                videos.unshift(uiVideo);
+                
+                showToast('✅ वीडियो सफलतापूर्वक डेटाबेस में सेव हो गया!');
+                document.getElementById('uploadTitle').value = '';
+                document.getElementById('uploadYoutubeId').value = '';
+                
+                setTimeout(() => { showPage('home', null); }, 1000);
+            } catch (error) {
+                console.error("DB Save Error:", error);
+                showToast('❌ डेटाबेस में सेव करने में त्रुटि!');
+            }
+        }
+
+        function reportVideo(videoId) {
+            const video = videos.find(v => v.id == videoId);
+            if (!video) return;
+            const reason = prompt(`"${video.title}" की रिपोर्ट क्यों करना चाहते हैं?\n(जैसे: अनुचित सामग्री, स्पैम, कॉपीराइट, आदि)\n\nकारण:`);
+            if (reason !== null && reason.trim() !== '') {
+                let reports = JSON.parse(localStorage.getItem('reportedVideos') || '[]');
+                const currentUser = localStorage.getItem('userName') || 'अतिथि (Guest)';
+                
+                reports.push({ 
+                    id: videoId, 
+                    title: video.title, 
+                    reporter: currentUser,
+                    reason: reason.trim(), 
+                    time: new Date().toLocaleString('hi-IN') 
+                });
+                localStorage.setItem('reportedVideos', JSON.stringify(reports));
+                showToast('🚩 वीडियो की रिपोर्ट दर्ज कर दी गई है। धन्यवाद!');
+            } else if (reason !== null) {
+                showToast('⚠️ रिपोर्ट का कारण लिखना आवश्यक है।');
+            }
+        }
+        
+        function toggleLogin() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (isLoggedIn) {
+                localStorage.removeItem('isLoggedIn');
+                showToast('लॉगआउट सफल! आप अब अतिथि मोड में हैं।');
+            } else {
+                const name = prompt('कृपया अपना नाम दर्ज करें (यह आपकी रिपोर्ट ID के रूप में उपयोग होगा):');
+                if (name && name.trim() !== '') {
+                    localStorage.setItem('userName', name.trim());
+                } else {
+                    localStorage.setItem('userName', 'अतिथि');
+                }
+                localStorage.setItem('isLoggedIn', 'true');
+                showToast('लॉगिन सफल!');
+            }
+            loadProfilePage();
+        }
+
+        function getCreatorStats() {
+            const userName = localStorage.getItem('userName') || 'अतिथि';
+            const followers = parseInt(localStorage.getItem(`followers_${userName}`) || '0');
+            const views = parseInt(localStorage.getItem(`views_${userName}`) || '0');
+            const watchtime = parseInt(localStorage.getItem(`watchtime_${userName}`) || '0');
+            const foundingNumber = parseInt(localStorage.getItem(`foundingNumber_${userName}`) || '0');
+            const payoutStatus = localStorage.getItem(`payoutStatus_${userName}`) || 'not_eligible';
+            const claimedAt = localStorage.getItem(`claimedAt_${userName}`) || '';
+            return { userName, followers, views, watchtime, foundingNumber, payoutStatus, claimedAt };
+        }
+        
+        function updateRewardDashboard() {
+            const stats = getCreatorStats();
+            const followersPct = Math.min(100, (stats.followers / REWARD_TARGETS.followers) * 100);
+            const viewsPct = Math.min(100, (stats.views / REWARD_TARGETS.views) * 100);
+            const watchtimePct = Math.min(100, (stats.watchtime / REWARD_TARGETS.watchtime) * 100);
+            
+            document.getElementById('followersBar').style.width = followersPct + '%';
+            document.getElementById('viewsBar').style.width = viewsPct + '%';
+            document.getElementById('watchtimeBar').style.width = watchtimePct + '%';
+            
+            if (followersPct >= 100) document.getElementById('followersBar').classList.add('progress-complete');
+            if (viewsPct >= 100) document.getElementById('viewsBar').classList.add('progress-complete');
+            if (watchtimePct >= 100) document.getElementById('watchtimeBar').classList.add('progress-complete');
+            
+            document.getElementById('followersValue').textContent = `${stats.followers.toLocaleString('hi-IN')} / ${REWARD_TARGETS.followers.toLocaleString('hi-IN')}`;
+            document.getElementById('viewsValue').textContent = `${stats.views.toLocaleString('hi-IN')} / ${REWARD_TARGETS.views.toLocaleString('hi-IN')}`;
+            document.getElementById('watchtimeValue').textContent = `${stats.watchtime.toLocaleString('hi-IN')} / ${REWARD_TARGETS.watchtime.toLocaleString('hi-IN')}`;
+            
+            if (stats.foundingNumber > 0 && stats.foundingNumber <= FOUNDING_CREATOR_LIMIT) {
+                document.getElementById('foundingBadge').style.display = 'block';
+                document.getElementById('foundingNumber').textContent = stats.foundingNumber;
+            }
+            
+            const statusEl = document.getElementById('rewardStatus');
+            const claimBtn = document.getElementById('claimRewardBtn');
+            const allTargetsMet = followersPct >= 100 && viewsPct >= 100 && watchtimePct >= 100;
+            
+            if (stats.payoutStatus === 'reward_dispatched') {
+                statusEl.className = 'reward-status status-dispatched';
+                statusEl.innerHTML = `✅ रिवॉर्ड भेज दिया गया!<br><small style="opacity:0.8">भेजा गया: ${stats.claimedAt}</small>`;
+                claimBtn.disabled = true; claimBtn.textContent = '✅ रिवॉर्ड प्राप्त हो चुका है';
+            } else if (stats.payoutStatus === 'eligible_processing') {
+                statusEl.className = 'reward-status status-processing';
+                statusEl.innerHTML = `📦 रिवॉर्ड प्रोसेसिंग में है<br><small style="opacity:0.8">अनुमानित समय: 30-45 दिन</small>`;
+                claimBtn.disabled = true; claimBtn.textContent = '⏳ रिवॉर्ड जल्द आएगा';
+            } else if (allTargetsMet) {
+                statusEl.className = 'reward-status status-processing';
+                statusEl.innerHTML = `🎉 बधाई! आप मानदंड पूरा कर चुके हैं!<br><small style="opacity:0.8">अब रिवॉर्ड क्लेम करें</small>`;
+                claimBtn.disabled = false; claimBtn.textContent = '🎁 रिवॉर्ड क्लेम करें';
+            } else {
+                statusEl.className = 'reward-status status-not-eligible';
+                const remaining = [];
+                if (followersPct < 100) remaining.push(`${REWARD_TARGETS.followers - stats.followers} फॉलोअर्स`);
+                if (viewsPct < 100) remaining.push(`${(REWARD_TARGETS.views - stats.views).toLocaleString('hi-IN')} व्यूज़`);
+                if (watchtimePct < 100) remaining.push(`${REWARD_TARGETS.watchtime - stats.watchtime} घंटे`);
+                statusEl.innerHTML = `⏳ बाकी: ${remaining.join(', ')}<br><small style="opacity:0.8">मानदंड पूरे करें और मोनेटाइजेशन अनलॉक करें</small>`;
+                claimBtn.disabled = true; claimBtn.textContent = '🔒 रिवॉर्ड क्लेम करें (मानदंड पूरे करें)';
+            }
+        }
+        
+        function claimReward() {
+            const stats = getCreatorStats();
+            const address = localStorage.getItem(`address_${stats.userName}`) || '';
+            if (!address.trim()) { showToast('⚠️ पहले प्रोफ़ाइल में अपना पता भरें!'); return; }
+            if (confirm(`क्या आप रिवॉर्ड क्लेम करना चाहते हैं?\n\nनाम: ${stats.userName}\nपता: ${address}\n\nआपका रिवॉर्ड 30-45 दिनों में भेजा जाएगा।`)) {
+                if (stats.foundingNumber === 0) {
+                    const currentFounding = parseInt(localStorage.getItem('totalFoundingCreators') || '0') + 1;
+                    if (currentFounding <= FOUNDING_CREATOR_LIMIT) {
+                        localStorage.setItem(`foundingNumber_${stats.userName}`, currentFounding);
+                        localStorage.setItem('totalFoundingCreators', currentFounding);
+                    }
+                }
+                localStorage.setItem(`payoutStatus_${stats.userName}`, 'eligible_processing');
+                localStorage.setItem(`claimedAt_${stats.userName}`, new Date().toLocaleDateString('hi-IN'));
+                showToast('🎉 रिवॉर्ड क्लेम किया गया! जल्द ही आपके घर पहुंचेगा।');
+                updateRewardDashboard();
+            }
+        }
+        
+        function loadProfilePage() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            const name = localStorage.getItem('userName') || 'अतिथि';
+            
+            document.getElementById('profileName').textContent = name;
+            document.getElementById('profileNameInput').value = name === 'अतिथि' ? '' : name;
+            document.getElementById('profileAddress').value = localStorage.getItem(`address_${name}`) || '';
+            
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            
+            if (isLoggedIn) {
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'inline-block';
+            } else {
+                loginBtn.style.display = 'inline-block';
+                logoutBtn.style.display = 'none';
+            }
+            
+            updateRewardDashboard();
+        }
+        
+        function saveProfile() {
+            const name = document.getElementById('profileNameInput').value.trim();
+            const address = document.getElementById('profileAddress').value.trim();
+            if (name) {
+                localStorage.setItem('userName', name);
+                document.getElementById('profileName').textContent = name;
+                if (address) localStorage.setItem(`address_${name}`, address);
+                showToast('✅ प्रोफ़ाइल अपडेट हो गई!');
+                updateRewardDashboard();
+            } else { showToast('⚠️ नाम खाली नहीं हो सकता!'); }
+        }
+
+        function clearAllData() { 
+            if (confirm('क्या आप वाकई सभी लाइक, कमेंट, रिपोर्ट्स, सेव किए गए वीडियो और सेटिंग्स साफ़ करना चाहते हैं?')) { 
+                localStorage.clear(); 
+                localStorage.setItem('userName', 'उपयोगकर्ता'); 
+                showToast('🗑️ सभी डेटा साफ़ कर दिया गया!'); 
+                setTimeout(() => location.reload(), 1000); 
+            } 
+        }
+        
+        window.addEventListener('popstate', function(event) {
+            if (document.fullscreenElement || document.webkitFullscreenElement) { 
+                if (document.exitFullscreen) document.exitFullscreen(); 
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); 
+                history.pushState({ page: currentPage }, '', '#' + currentPage); 
+                return; 
+            }
+            if (document.getElementById('shareModal').classList.contains('show')) { 
+                closeModal(); 
+                history.pushState({ page: currentPage }, '', '#' + currentPage); 
+                return; 
+            }
+            if (currentPage !== 'home') { 
+                showPage('home', null); 
+            } else { 
+                const currentTime = new Date().getTime(); 
+                if (lastBackPressTime && (currentTime - lastBackPressTime) < EXIT_DELAY) { 
+                    showToast('👋 अलविदा! ऐप बंद हो रहा है...'); 
+                    setTimeout(() => { 
+                        if (navigator.app && navigator.app.exitApp) navigator.app.exitApp(); 
+                        else window.close(); 
+                    }, 500); 
+                } else { 
+                    lastBackPressTime = currentTime; 
+                    showToast('🔙 ऐप बंद करने के लिए फिर से बैक बटन दबाएं'); 
+                    history.pushState({ page: 'home_exit_warning' }, '', '#home_exit'); 
+                } 
+            }
+        });
+        
+        window.addEventListener('orientationchange', function() { 
+            isOrientationChanging = true;
+            pauseAllVideos();
+            setTimeout(() => { 
+                isOrientationChanging = false;
+                scheduleSync(300);
+            }, 500); 
+        });
+
+        function fixPlayerOffset() {
+            const header = document.getElementById('mainHeader');
+            const ad = document.querySelector('.top-ad-container');
+            const categories = document.getElementById('mainCategories');
+            const videoList = document.getElementById('videoList');
+
+            if (header && ad && categories && videoList) {
+                const totalStickyHeight = header.offsetHeight + ad.offsetHeight + categories.offsetHeight;
+                document.documentElement.style.scrollPaddingTop = (totalStickyHeight + 10) + 'px';
+                videoList.style.marginTop = (categories.offsetHeight + 10) + 'px';
+            }
+        }
+
+        window.addEventListener('load', fixPlayerOffset);
+        setTimeout(fixPlayerOffset, 500);
+        setTimeout(fixPlayerOffset, 1000);
+        setTimeout(fixPlayerOffset, 3000);
+        window.addEventListener('resize', fixPlayerOffset);
+
+        renderDynamicButtons();
+        if (!localStorage.getItem('userName')) localStorage.setItem('userName', 'उपयोगकर्ता');
+        const initialHash = window.location.hash.replace('#', '') || 'home'; 
+        showPage(initialHash, null);
+    </script>
+</body>
+</html>
